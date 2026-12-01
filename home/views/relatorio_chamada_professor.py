@@ -13,7 +13,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Q, F
 from django.core.paginator import Paginator
 
 from home.models import Chamada, Docente, Turma
@@ -59,8 +59,18 @@ def buscar_chamadas_relatorio(request):
     if data_fim:
         chamadas = chamadas.filter(data__lte=data_fim)
 
+    # Inclui:
+    # 1. Chamadas historicamente vinculadas ao professor;
+    # 2. Chamadas da turma/disciplina atualmente atribuídas
+    #    ao professor em TurmaDisciplina.
     if professor_id:
-        chamadas = chamadas.filter(professor_id=professor_id)
+        chamadas = chamadas.filter(
+            Q(professor_id=professor_id)
+            | Q(
+                turma__turmadisciplina__professor_id=professor_id,
+                disciplina_id=F("turma__turmadisciplina__disciplina_id"),
+            )
+        ).distinct()
 
     if turma_id:
         chamadas = chamadas.filter(turma_id=turma_id)
