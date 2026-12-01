@@ -3,6 +3,7 @@ services:
     container_name: db
     image: postgres:18
     restart: always
+
     environment:
       POSTGRES_DB: escolinha_prod_clone
       POSTGRES_USER: admin
@@ -54,6 +55,37 @@ services:
 
     ports:
       - "8000:8000"
+
+    volumes:
+      - .:/app
+      - ./scripts:/scripts
+
+    env_file:
+      - ./dotenv_files/.env.dev
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backup_worker:
+    container_name: escolinha_backup_worker
+    restart: always
+
+    build:
+      context: .
+
+    command:
+      - sh
+      - -lc
+      - |
+        while true; do
+          echo "[backup-worker] Verificando fila de backups..."
+
+          python manage.py processar_backups --sem-automatico --settings=plantao_pro.settings.dev
+
+          echo "[backup-worker] Próxima verificação em 30 segundos."
+          sleep 30
+        done
 
     volumes:
       - .:/app

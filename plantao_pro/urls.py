@@ -8,6 +8,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("financeiro/", include("financeiro.urls")),
     path("rbac/", include("rbac.urls")),
+    path("backups/", include("backup_manager.urls")),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
