@@ -702,7 +702,7 @@
     
         linhas.forEach(function (linha) {
           const status = linha.dataset.status || ''
-          const turma = linha.dataset.turma || ''
+          const turma = (linha.dataset.turma || '').trim()
     
           if (status === 'ATIVA') {
             ativas++
@@ -742,7 +742,7 @@
     
           const statusMatricula = linha.dataset.status || ''
     
-          const turmaMatricula = linha.dataset.turma || ''
+          const turmaMatricula = (linha.dataset.turma || '').trim()
     
           const correspondeBusca = !termo || nome.includes(termo) || numeroMatricula.includes(termo)
     
