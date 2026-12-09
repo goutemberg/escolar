@@ -6,6 +6,7 @@
 {% endblock %}
 
 {% block content %}
+
 <div class="container py-4">
 
   <!-- BOTÕES DE AÇÃO -->
@@ -24,11 +25,12 @@
 
     <!-- CABEÇALHO -->
     <div class="cabecalho">
-      <div class="logo-area">
-        {% if escola.logo %}
+
+      {% if escola.logo %}
+        <div class="logo-area">
           <img src="{{ escola.logo.url }}" alt="Logo da escola" class="logo-escola">
-        {% endif %}
-      </div>
+        </div>
+      {% endif %}
 
       <div class="dados-escola">
         <h1>{{ escola.nome }}</h1>
@@ -64,6 +66,7 @@
           <div>{{ escola.email }}</div>
         {% endif %}
       </div>
+
     </div>
 
     <div class="linha"></div>
@@ -72,7 +75,7 @@
     <div class="titulo">
       <h2>DECLARAÇÃO DE MATRÍCULA</h2>
       <div class="ano-letivo">
-        Ano Letivo {{ matricula.ano_letivo.ano }}
+        ANO LETIVO {{ matricula.ano_letivo.ano }}
       </div>
     </div>
 
@@ -80,7 +83,8 @@
     <section>
       <h3>Dados da Matrícula</h3>
 
-      <div class="grid">
+      <div class="grid grid-matricula">
+
         <div class="campo">
           <span>Nº da Matrícula</span>
           <strong>{{ matricula.aluno.matricula }}</strong>
@@ -100,6 +104,7 @@
           <span>Ano Letivo</span>
           <strong>{{ matricula.ano_letivo.ano }}</strong>
         </div>
+
       </div>
     </section>
 
@@ -107,10 +112,11 @@
     <section>
       <h3>Dados do Aluno</h3>
 
-      <div class="grid">
+      <div class="grid grid-aluno">
+
         <div class="campo campo-largo">
           <span>Nome Completo</span>
-          <strong>{{ matricula.aluno.nome }}</strong>
+          <strong class="nome-aluno">{{ matricula.aluno.nome }}</strong>
         </div>
 
         {% if matricula.aluno.cpf %}
@@ -126,6 +132,7 @@
             <strong>{{ matricula.aluno.data_nascimento|date:'d/m/Y' }}</strong>
           </div>
         {% endif %}
+
       </div>
     </section>
 
@@ -135,25 +142,24 @@
         <h3>Responsáveis</h3>
 
         <div class="responsaveis">
+
           {% for responsavel in matricula.aluno.responsaveis.all %}
 
             <div class="responsavel-card">
 
               <div class="responsavel-cabecalho">
-                <strong>
-                  {% if responsavel.tipo %}
-                    {{ responsavel.get_tipo_display }}
-                  {% elif responsavel.parentesco %}
-                    {{ responsavel.parentesco }}
-                  {% else %}
-                    Responsável
-                  {% endif %}
-                </strong>
+                {% if responsavel.tipo %}
+                  {{ responsavel.get_tipo_display }}
+                {% elif responsavel.parentesco %}
+                  {{ responsavel.parentesco }}
+                {% else %}
+                  Responsável
+                {% endif %}
               </div>
 
               <div class="responsavel-grid">
 
-                <div class="campo">
+                <div class="campo campo-largo">
                   <span>Nome</span>
                   <strong>{{ responsavel.nome }}</strong>
                 </div>
@@ -190,6 +196,7 @@
             </div>
 
           {% endfor %}
+
         </div>
       </section>
     {% endif %}
@@ -198,7 +205,8 @@
     <section>
       <h3>Dados Escolares</h3>
 
-      <div class="grid">
+      <div class="grid grid-escolar">
+
         <div class="campo">
           <span>Turma</span>
 
@@ -224,6 +232,7 @@
             <strong>{{ matricula.turma.sala }}</strong>
           </div>
         {% endif %}
+
       </div>
     </section>
 
@@ -279,110 +288,165 @@
   </div>
 </div>
 
-<!-- ESTILOS -->
 <style>
 
-/* CONFIGURAÇÃO GERAL */
+/* =========================================
+   CONFIGURAÇÃO GERAL
+========================================= */
+
 * {
   box-sizing: border-box;
 }
 
 body {
-  background: #f5f6fa;
-  color: #212529;
+  background: #f3f4f6;
+  color: #111;
 }
 
-/* DOCUMENTO */
+/* =========================================
+   DOCUMENTO
+========================================= */
+
 .comprovante {
   max-width: 900px;
   margin: 0 auto;
+  padding: 35px 42px;
   background: #fff;
-  padding: 35px 45px;
-  border-radius: 8px;
-  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
-  color: #212529;
+  border: 1px solid #e2e2e2;
+  border-radius: 5px;
+  color: #111;
+  box-shadow: 0 2px 15px rgba(0, 0, 0, 0.07);
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-/* CABEÇALHO */
+/* =========================================
+   CABEÇALHO
+========================================= */
+
 .cabecalho {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 20px;
+  min-height: 85px;
 }
 
 .logo-area {
-  width: 75px;
-  min-width: 75px;
+  width: 95px;
+  min-width: 95px;
   text-align: center;
+  padding-right: 15px;
+  border-right: 1px solid #ccc;
 }
 
 .logo-escola {
-  max-width: 70px;
-  max-height: 70px;
+  max-width: 80px;
+  max-height: 75px;
   object-fit: contain;
 }
 
 .dados-escola {
   flex: 1;
-  text-align: center;
+  text-align: left;
 }
 
 .dados-escola h1 {
-  font-size: 19px;
-  font-weight: 700;
-  margin-bottom: 5px;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 6px;
   text-transform: uppercase;
 }
 
 .dados-escola div {
   font-size: 11px;
-  margin-bottom: 2px;
+  line-height: 1.5;
+  color: #333;
+  overflow-wrap: anywhere;
 }
 
 .linha {
-  border-top: 2px solid #212529;
-  margin: 15px 0 18px;
+  border-top: 2px solid #222;
+  margin: 18px 0 20px;
 }
 
-/* TÍTULO */
+/* =========================================
+   TÍTULO
+========================================= */
+
 .titulo {
   text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
 }
 
 .titulo h2 {
-  font-size: 19px;
-  font-weight: 700;
-  margin-bottom: 4px;
+  font-size: 25px;
+  font-weight: 800;
+  margin: 0 0 9px;
+  letter-spacing: 0.3px;
 }
 
 .ano-letivo {
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-block;
+  padding: 6px 20px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #ededed;
+  color: #111;
+  font-size: 14px;
+  font-weight: 700;
 }
 
-/* SEÇÕES */
+/* =========================================
+   SEÇÕES
+========================================= */
+
 section {
-  margin-bottom: 13px;
+  margin-bottom: 17px;
 }
 
 section h3 {
-  font-size: 13px;
-  font-weight: 700;
-  border-bottom: 1px solid #dee2e6;
-  padding-bottom: 4px;
-  margin-bottom: 7px;
+  margin: 0 0 10px;
+  padding: 7px 11px;
+  background: #e5e5e5;
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  color: #111;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
 }
 
-/* GRID */
+/* =========================================
+   CAMPOS E GRIDS
+========================================= */
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 7px 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.grid-matricula {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.grid-aluno {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 3px 10px;
+}
+
+.grid-escolar {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
 }
 
 .campo {
-  min-height: 0;
+  min-width: 0;
 }
 
 .campo-largo {
@@ -391,84 +455,118 @@ section h3 {
 
 .campo span {
   display: block;
-  color: #6c757d;
-  font-size: 9px;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+  color: #555;
+  font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
+  letter-spacing: 0.3px;
 }
 
 .campo strong {
   display: block;
-  font-size: 11px;
+  color: #111;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-/* RESPONSÁVEIS */
+.nome-aluno {
+  font-size: 18px !important;
+  text-transform: uppercase;
+}
+
+/* =========================================
+   RESPONSÁVEIS
+========================================= */
+
 .responsaveis {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .responsavel-card {
-  border: 1px solid #dee2e6;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #bdbdbd;
   border-radius: 5px;
-  padding: 8px;
-  page-break-inside: avoid;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .responsavel-cabecalho {
-  border-bottom: 1px solid #e9ecef;
-  padding-bottom: 4px;
-  margin-bottom: 7px;
-  font-size: 12px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ccc;
+  font-size: 15px;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .responsavel-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 7px 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
 }
 
-/* DECLARAÇÃO */
+/* =========================================
+   TEXTO DA DECLARAÇÃO
+========================================= */
+
 .declaracao {
-  margin: 15px 0;
+  margin: 22px 0;
   text-align: justify;
-  line-height: 1.45;
-  font-size: 12px;
+  line-height: 1.65;
+  font-size: 13px;
+  color: #222;
 }
 
 .declaracao p {
-  margin-bottom: 0;
+  margin: 0;
 }
 
-/* OBSERVAÇÃO */
+.declaracao strong {
+  font-weight: 800;
+}
+
+/* =========================================
+   OBSERVAÇÃO
+========================================= */
+
 .observacao {
-  border: 1px solid #dee2e6;
-  border-radius: 5px;
-  padding: 8px;
-  font-size: 11px;
-  line-height: 1.4;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
-/* DATA */
+/* =========================================
+   DATA
+========================================= */
+
 .data-documento {
-  margin-top: 15px;
+  margin-top: 22px;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
+  color: #222;
 }
 
-/* ASSINATURA */
+/* =========================================
+   ASSINATURA
+========================================= */
+
 .assinatura {
-  width: 260px;
-  margin: 25px auto 0;
+  width: 280px;
+  margin: 38px auto 0;
   text-align: center;
 }
 
 .linha-assinatura {
-  border-top: 1px solid #212529;
-  margin-bottom: 5px;
+  border-top: 1px solid #222;
+  margin-bottom: 7px;
 }
 
 .assinatura strong,
@@ -477,31 +575,38 @@ section h3 {
 }
 
 .assinatura strong {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .assinatura span {
-  font-size: 10px;
-  color: #6c757d;
-  margin-top: 2px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #555;
 }
 
-/* RODAPÉ */
+/* =========================================
+   RODAPÉ
+========================================= */
+
 .rodape {
-  border-top: 1px solid #dee2e6;
-  margin-top: 20px;
-  padding-top: 7px;
+  margin-top: 30px;
+  padding-top: 9px;
+  border-top: 1px solid #bbb;
   text-align: center;
-  font-size: 9px;
-  color: #6c757d;
+  font-size: 10px;
+  line-height: 1.6;
+  color: #555;
 }
 
-/* IMPRESSÃO */
+/* =========================================
+   IMPRESSÃO A4
+========================================= */
+
 @media print {
 
   @page {
     size: A4 portrait;
-    margin: 7mm;
+    margin: 10mm;
   }
 
   html,
@@ -510,7 +615,8 @@ section h3 {
     margin: 0 !important;
     padding: 0 !important;
     background: #fff !important;
-    font-size: 10px;
+    color: #000 !important;
+    font-family: Arial, Helvetica, sans-serif;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -522,8 +628,8 @@ section h3 {
   .container {
     max-width: none !important;
     width: 100% !important;
-    padding: 0 !important;
     margin: 0 !important;
+    padding: 0 !important;
   }
 
   .comprovante {
@@ -531,161 +637,209 @@ section h3 {
     max-width: none;
     margin: 0;
     padding: 0;
+    border: none;
     border-radius: 0;
     box-shadow: none;
   }
 
   /* CABEÇALHO */
+
   .cabecalho {
-    gap: 10px;
+    gap: 14px;
+    min-height: 65px;
   }
 
   .logo-area {
-    width: 60px;
-    min-width: 60px;
+    width: 75px;
+    min-width: 75px;
+    padding-right: 10px;
   }
 
   .logo-escola {
-    max-width: 55px;
-    max-height: 55px;
+    max-width: 65px;
+    max-height: 60px;
   }
 
   .dados-escola h1 {
-    font-size: 16px;
+    font-size: 17px;
     margin-bottom: 3px;
   }
 
   .dados-escola div {
     font-size: 9px;
-    margin-bottom: 1px;
+    line-height: 1.4;
   }
 
   .linha {
-    margin: 9px 0 11px;
+    margin: 12px 0 15px;
   }
 
   /* TÍTULO */
+
   .titulo {
-    margin-bottom: 11px;
+    margin-bottom: 16px;
   }
 
   .titulo h2 {
-    font-size: 16px;
-    margin-bottom: 2px;
+    font-size: 21px;
+    margin-bottom: 6px;
   }
 
   .ano-letivo {
-    font-size: 11px;
+    padding: 4px 15px;
+    background: #eee !important;
+    border: 1px solid #999;
+    font-size: 12px;
   }
 
   /* SEÇÕES */
+
   section {
-    margin-bottom: 9px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   section h3 {
-    font-size: 11px;
-    padding-bottom: 3px;
-    margin-bottom: 5px;
+    padding: 5px 9px;
+    margin-bottom: 7px;
+    background: #e5e5e5 !important;
+    border: 1px solid #ccc;
+    font-size: 12px;
   }
 
-  /* CAMPOS */
-  .grid {
-    gap: 5px 12px;
+  /* MATRÍCULA */
+
+  .grid-matricula {
+    padding: 8px 10px;
+    gap: 8px;
   }
 
-  .campo {
-    min-height: 0;
+  .grid-aluno {
+    gap: 8px 15px;
+    padding: 2px 8px;
+  }
+
+  .grid-escolar {
+    padding: 8px 10px;
+    gap: 8px;
   }
 
   .campo span {
-    font-size: 8px;
-    margin-bottom: 1px;
+    font-size: 9px;
+    margin-bottom: 3px;
   }
 
   .campo strong {
-    font-size: 10px;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .nome-aluno {
+    font-size: 15px !important;
   }
 
   /* RESPONSÁVEIS */
+
   .responsaveis {
-    gap: 5px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
   }
 
   .responsavel-card {
-    padding: 6px;
+    padding: 9px;
+    border: 1px solid #aaa;
     border-radius: 4px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
   .responsavel-cabecalho {
-    font-size: 10px;
-    padding-bottom: 3px;
-    margin-bottom: 5px;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+    font-size: 12px;
   }
 
   .responsavel-grid {
-    gap: 5px 12px;
+    gap: 7px 10px;
   }
 
   /* DECLARAÇÃO */
+
   .declaracao {
-    margin: 10px 0;
-    font-size: 10.5px;
-    line-height: 1.35;
+    margin: 15px 0;
+    font-size: 11.5px;
+    line-height: 1.5;
   }
 
   /* OBSERVAÇÃO */
+
   .observacao {
-    padding: 6px;
-    font-size: 10px;
+    padding: 7px 9px;
+    font-size: 10.5px;
   }
 
   /* DATA */
+
   .data-documento {
-    margin-top: 10px;
-    font-size: 10px;
+    margin-top: 14px;
+    font-size: 11px;
   }
 
   /* ASSINATURA */
-  .assinatura {
-    margin-top: 17px;
-    width: 230px;
-  }
 
-  .linha-assinatura {
-    margin-bottom: 4px;
+  .assinatura {
+    margin-top: 27px;
+    width: 250px;
   }
 
   .assinatura strong {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .assinatura span {
-    font-size: 9px;
+    font-size: 10px;
   }
 
   /* RODAPÉ */
+
   .rodape {
-    margin-top: 13px;
-    padding-top: 5px;
-    font-size: 8px;
+    margin-top: 20px;
+    padding-top: 6px;
+    font-size: 9px;
   }
+
 }
 
-/* RESPONSIVO */
+/* =========================================
+   RESPONSIVIDADE PARA TELAS MENORES
+========================================= */
+
 @media (max-width: 768px) {
 
   .comprovante {
-    padding: 25px 18px;
+    padding: 22px 16px;
   }
 
   .cabecalho {
     flex-direction: column;
+    text-align: center;
+  }
+
+  .logo-area {
+    width: 100%;
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .dados-escola {
+    text-align: center;
   }
 
   .grid,
+  .grid-matricula,
+  .grid-escolar,
+  .responsaveis,
   .responsavel-grid {
     grid-template-columns: 1fr;
   }
@@ -697,6 +851,7 @@ section h3 {
   .data-documento {
     text-align: left;
   }
+
 }
 
 </style>

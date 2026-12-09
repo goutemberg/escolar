@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "auditoria.apps.AuditoriaConfig",
     "rbac",
     "backup_manager.apps.BackupManagerConfig",
+    "declaracoes.apps.DeclaracoesConfig",
 ]
 
 MIDDLEWARE = [

@@ -1,0 +1,83 @@
+
+{% extends "layout/base.html" %}
+{% block title %}Histórico de Emissões{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="mb-1">Histórico de Emissões</h3>
+      <p class="text-muted mb-0">Documentos gerados nesta escola.</p>
+    </div>
+
+    <a href="{% url 'declaracoes:inicio' %}" class="btn btn-primary">
+      Nova emissão
+    </a>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+
+      <table class="table table-hover align-middle mb-0">
+
+        <thead>
+          <tr>
+            <th>Documento</th>
+            <th>Aluno</th>
+            <th>Responsável</th>
+            <th>Emitido em</th>
+            <th>Emitido por</th>
+            <th></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for emissao in emissoes %}
+          <tr>
+            <td>{{ emissao.get_tipo_display }}</td>
+
+            <td>{{ emissao.aluno.nome }}</td>
+
+            <td>
+              {{ emissao.responsavel.nome|default:"—" }}
+            </td>
+
+            <td>
+              {{ emissao.emitido_em|date:"d/m/Y H:i" }}
+            </td>
+
+            <td>
+              {% if emissao.emitido_por %}
+                {{ emissao.emitido_por.get_full_name|default:emissao.emitido_por.username }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+
+            <td>
+              <a
+                class="btn btn-sm btn-outline-primary"
+                href="{% url 'declaracoes:baixar' emissao.pk %}"
+              >
+                <i class="bi bi-download"></i> Baixar
+              </a>
+            </td>
+          </tr>
+
+          {% empty %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              Nenhuma declaração emitida até o momento.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+
+      </table>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}

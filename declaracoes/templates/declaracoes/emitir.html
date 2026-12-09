@@ -1,0 +1,231 @@
+
+{% extends "layout/base.html" %}
+
+{% block title %}Emitir declaração{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+
+    <!-- Mensagens do Django -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Fechar">
+                </button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Cabeçalho -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="mb-1">Emitir declaração</h3>
+            <p class="text-muted mb-0">{{ titulo }}</p>
+        </div>
+
+        <a href="{% url 'declaracoes:inicio' %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Voltar
+        </a>
+    </div>
+
+    <!-- Formulário -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            <form method="post" id="formDeclaracao">
+                {% csrf_token %}
+
+                <!-- Aluno -->
+                <div class="mb-3">
+                    <label class="form-label" for="aluno">
+                        Aluno
+                    </label>
+
+                    <select class="form-select"
+                            name="aluno"
+                            id="aluno"
+                            required>
+
+                        <option value="">Selecione o aluno</option>
+
+                        {% for aluno in alunos %}
+                            <option value="{{ aluno.pk }}"
+                                {% if aluno_selecionado and aluno_selecionado.pk == aluno.pk %}selected{% endif %}>
+                                {{ aluno.nome }} — {{ aluno.matricula }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <!-- Responsável -->
+                <div class="mb-3">
+                    <label class="form-label" for="responsavel">
+                        Responsável (quando aplicável)
+                    </label>
+
+                    <select class="form-select"
+                            name="responsavel"
+                            id="responsavel">
+
+                        <option value="">Usar responsável cadastrado</option>
+
+                        {% for responsavel in responsaveis %}
+                            <option value="{{ responsavel.pk }}"
+                                {% if responsavel_selecionado and responsavel_selecionado.pk == responsavel.pk %}selected{% endif %}>
+                                {{ responsavel.nome }}
+                            </option>
+                        {% endfor %}
+
+                    </select>
+
+                    <div class="form-text" id="ajudaResponsavel">
+                        Selecione um aluno para visualizar seus responsáveis.
+                    </div>
+                </div>
+
+                <!-- Ano-calendário -->
+                {% if codigo == "imposto_renda" %}
+                    <div class="mb-3">
+                        <label class="form-label" for="ano_referencia">
+                            Ano-calendário
+                        </label>
+
+                        <input class="form-control"
+                               type="number"
+                               min="2000"
+                               max="2100"
+                               name="ano_referencia"
+                               id="ano_referencia"
+                               value="{{ request.POST.ano_referencia|default:ano_atual }}"
+                               required>
+                    </div>
+                {% endif %}
+
+                <!-- Botões -->
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary"
+                            type="submit"
+                            id="btnGerar">
+                        <i class="bi bi-file-earmark-check me-1"></i>
+                        Gerar documento
+                    </button>
+
+                    <a href="{% url 'declaracoes:inicio' %}"
+                       class="btn btn-outline-secondary">
+                        Cancelar
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const alunoSelect = document.getElementById("aluno");
+    const responsavelSelect = document.getElementById("responsavel");
+    const ajudaResponsavel = document.getElementById("ajudaResponsavel");
+
+    const urlResponsaveis = "{% url 'declaracoes:listar_responsaveis' 999999 %}";
+
+    async function carregarResponsaveis(alunoId, responsavelAtual = "") {
+
+        responsavelSelect.innerHTML = `
+            <option value="">Usar responsável cadastrado</option>
+        `;
+
+        if (!alunoId) {
+            ajudaResponsavel.textContent =
+                "Selecione um aluno para visualizar seus responsáveis.";
+            return;
+        }
+
+        responsavelSelect.disabled = true;
+
+        ajudaResponsavel.textContent = "Carregando responsáveis...";
+
+        try {
+
+            const url = urlResponsaveis.replace("999999", alunoId);
+
+            const resposta = await fetch(url, {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar os responsáveis.");
+            }
+
+            const dados = await resposta.json();
+
+            if (dados.responsaveis.length === 0) {
+
+                ajudaResponsavel.textContent =
+                    "Este aluno não possui responsáveis cadastrados.";
+
+            } else {
+
+                dados.responsaveis.forEach(function (responsavel) {
+
+                    const option = document.createElement("option");
+
+                    option.value = responsavel.id;
+                    option.textContent = responsavel.nome;
+
+                    if (String(responsavel.id) === String(responsavelAtual)) {
+                        option.selected = true;
+                    }
+
+                    responsavelSelect.appendChild(option);
+
+                });
+
+                ajudaResponsavel.textContent =
+                    "Exibindo somente os responsáveis vinculados a este aluno.";
+            }
+
+        } catch (erro) {
+
+            ajudaResponsavel.textContent = erro.message;
+
+            console.error("Erro ao carregar responsáveis:", erro);
+
+        } finally {
+
+            responsavelSelect.disabled = false;
+
+        }
+    }
+
+    // Ao selecionar outro aluno
+    alunoSelect.addEventListener("change", function () {
+        carregarResponsaveis(this.value);
+    });
+
+    // Recupera os responsáveis quando a página abre
+    // após uma tentativa de emissão com erro.
+    if (alunoSelect.value) {
+        carregarResponsaveis(
+            alunoSelect.value,
+            "{{ responsavel_selecionado.pk|default:'' }}"
+        );
+    }
+
+});
+</script>
+
+{% endblock %}

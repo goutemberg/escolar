@@ -358,4 +358,14 @@ urlpatterns = [
             namespace="dashboard_diretor",
         ),
     ),
+    # --------------------------------
+    # Documentos e Declarações
+    # --------------------------------
+    path(
+        "documentos/",
+        include(
+            ("declaracoes.urls", "declaracoes"),
+            namespace="declaracoes",
+        ),
+    ),
 ]

@@ -239,6 +239,40 @@
         </div>
       {% endif %}
 
+{% if user|has_role:'diretor,secretaria,financeiro' %}
+
+  <!-- DOCUMENTOS E DECLARAÇÕES -->
+  <a class="nav-item submenu-toggle"
+     data-submenu="sm-documentos"
+     aria-expanded="false"
+     onclick="toggleSubmenu('sm-documentos')">
+
+    <span class="left">
+      <i class="bi bi-files"></i>
+      <span>Documentos e Declarações</span>
+    </span>
+
+    <i class="bi bi-chevron-down chev"></i>
+  </a>
+
+  <div class="submenu" id="sm-documentos">
+
+    <a href="{% url 'declaracoes:inicio' %}"
+       class="nav-item {% if current_view == 'declaracoes:inicio' %}active{% endif %}">
+      <i class="bi bi-file-earmark-plus"></i>
+      <span>Emitir Declaração</span>
+    </a>
+
+    <a href="{% url 'declaracoes:historico' %}"
+       class="nav-item {% if current_view == 'declaracoes:historico' %}active{% endif %}">
+      <i class="bi bi-clock-history"></i>
+      <span>Histórico de Emissões</span>
+    </a>
+
+  </div>
+
+{% endif %}
+
       {% if user|has_role:'diretor,financeiro' and user.escola.financeiro_ativo %}
         <!-- Financeiro -->
         <a class="nav-item submenu-toggle" data-submenu="sm-financeiro" aria-expanded="false" onclick="toggleSubmenu('sm-financeiro')">

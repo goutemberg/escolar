@@ -121,7 +121,8 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ["cpf", "first_name", "last_name"]
 
     def __str__(self):
-        return f"{self.username} ({self.cpf})"
+        nome = f"{self.first_name} {self.last_name}".strip()
+        return nome or self.username
 
 
 class Role(models.Model):
