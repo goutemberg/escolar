@@ -198,6 +198,13 @@
                   </div>
                 {% endif %}
 
+                {% if responsavel.profissao %}
+  <div class="campo">
+    <span>Profissão</span>
+    <strong>{{ responsavel.profissao }}</strong>
+  </div>
+{% endif %}
+
                 {% if responsavel.cpf %}
                   <div class="campo">
                     <span>CPF</span>
