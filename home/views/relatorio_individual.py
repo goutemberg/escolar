@@ -1,5 +1,6 @@
 import json
 from datetime import date
+from reportlab.lib import colors
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -13,6 +14,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import cm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
+from django.db.models import Q
 
 from home.models import (
     RelatorioIndividual,
@@ -33,6 +35,49 @@ from reportlab.platypus import (
 MAX_TEXTO = 30000000000000000  # limite seguro (pode ajustar)
 
 
+def obter_registros_relatorio_individual(aluno, ano_letivo, escola):
+    """
+    Recupera o histórico completo do aluno no ano letivo,
+    independentemente da turma em que cada bimestre foi registrado.
+
+    Regras:
+    - Não exclui nem modifica registros antigos.
+    - Ignora registros sem observações.
+    - Se houver mais de um registro preenchido no mesmo bimestre,
+      prioriza o atualizado mais recentemente.
+    """
+
+    registros = RelatorioIndividual.objects.filter(
+        aluno=aluno,
+        ano_letivo=ano_letivo,
+        escola=escola,
+    ).order_by(
+        "bimestre",
+        "-atualizado_em",
+        "-criado_em",
+        "-id",
+    )
+
+    registros_por_bimestre = {}
+
+    for registro in registros:
+
+        texto = (registro.observacoes or "").strip()
+
+        # Registro vazio não deve esconder um registro anterior.
+        if not texto:
+            continue
+
+        # Mantém apenas o registro preenchido mais recente
+        # de cada bimestre.
+        if registro.bimestre not in registros_por_bimestre:
+            registros_por_bimestre[registro.bimestre] = registro
+
+    return [
+        registros_por_bimestre[bimestre] for bimestre in sorted(registros_por_bimestre)
+    ]
+
+
 @login_required
 def relatorio_individual_view(request):
     usuario = request.user
@@ -42,6 +87,7 @@ def relatorio_individual_view(request):
     # TURMAS
     # ============================
     if usuario.role == "professor":
+
         professor = Docente.objects.filter(
             user=usuario,
             escola=escola,
@@ -72,15 +118,17 @@ def relatorio_individual_view(request):
     alunos = []
 
     if turma_id:
+
         turma = Turma.objects.filter(
             id=turma_id,
             escola=escola,
         ).first()
 
         if turma:
+
             alunos = (
                 Aluno.objects.filter(
-                    turma_alunos__turma=turma,
+                    Q(turmas=turma) | Q(turma_principal=turma),
                     escola=escola,
                 )
                 .distinct()
@@ -103,15 +151,19 @@ def relatorio_individual_view(request):
 @require_POST
 @transaction.atomic
 def salvar_relatorio_individual(request):
+
     usuario = request.user
     escola = usuario.escola
 
     if usuario.role not in ["professor", "coordenador", "diretor"]:
-        return JsonResponse({"status": "erro", "mensagem": "Acesso negado"}, status=403)
+        return JsonResponse(
+            {"status": "erro", "mensagem": "Acesso negado"},
+            status=403,
+        )
 
     try:
         payload = json.loads(request.body)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, TypeError):
         return JsonResponse(
             {"status": "erro", "mensagem": "JSON inválido"},
             status=400,
@@ -149,19 +201,36 @@ def salvar_relatorio_individual(request):
         )
 
     try:
-        aluno = Aluno.objects.get(id=aluno_id, escola=escola)
-        turma = Turma.objects.get(id=turma_id, escola=escola)
+        aluno = Aluno.objects.select_for_update().get(
+            id=aluno_id,
+            escola=escola,
+        )
+
+        turma = Turma.objects.get(
+            id=turma_id,
+            escola=escola,
+        )
+
     except (Aluno.DoesNotExist, Turma.DoesNotExist):
         return JsonResponse(
             {"status": "erro", "mensagem": "Aluno ou turma inválidos"},
             status=404,
         )
 
+    # ============================
+    # PERMISSÃO DO PROFESSOR
+    # ============================
     if usuario.role == "professor":
-        professor = Docente.objects.filter(user=usuario, escola=escola).first()
+
+        professor = Docente.objects.filter(
+            user=usuario,
+            escola=escola,
+        ).first()
+
         if not professor:
             return JsonResponse(
-                {"status": "erro", "mensagem": "Professor inválido"}, status=403
+                {"status": "erro", "mensagem": "Professor inválido"},
+                status=403,
             )
 
         permitido = TurmaDisciplina.objects.filter(
@@ -179,51 +248,118 @@ def salvar_relatorio_individual(request):
                 status=403,
             )
 
-    with transaction.atomic():
-        for bimestre, texto in registros.items():
-            try:
-                bimestre = int(bimestre)
-            except (TypeError, ValueError):
-                continue
+    # ============================
+    # SALVAMENTO SEGURO
+    # ============================
 
-            if bimestre not in [1, 2, 3, 4]:
-                continue
+    for bimestre, texto in registros.items():
 
-            if texto is None:
-                texto = ""
+        try:
+            bimestre = int(bimestre)
+        except (TypeError, ValueError):
+            continue
 
-            if not isinstance(texto, str):
-                texto = str(texto)
+        if bimestre not in [1, 2, 3, 4]:
+            continue
 
-            texto = texto.strip()
+        if texto is None:
+            texto = ""
 
-            if len(texto) > MAX_TEXTO:
-                texto = texto[:MAX_TEXTO]
+        if not isinstance(texto, str):
+            texto = str(texto)
 
-            RelatorioIndividual.objects.update_or_create(
+        texto = texto.strip()
+
+        # Não permite que campos vazios criem registros
+        # nem apaguem observações anteriormente preenchidas.
+        if not texto:
+            continue
+
+        if len(texto) > MAX_TEXTO:
+            texto = texto[:MAX_TEXTO]
+
+        # Busca registros do aluno no mesmo ano e bimestre,
+        # independentemente da turma.
+        registros_existentes = list(
+            RelatorioIndividual.objects.select_for_update()
+            .filter(
+                aluno=aluno,
+                ano_letivo=ano_letivo,
+                bimestre=bimestre,
+                escola=escola,
+            )
+            .order_by(
+                "-atualizado_em",
+                "-criado_em",
+                "-id",
+            )
+        )
+
+        # Primeiro: preserva e reutiliza um registro que já
+        # tenha conteúdo, inclusive se pertencer à turma anterior.
+        registro = next(
+            (r for r in registros_existentes if (r.observacoes or "").strip()),
+            None,
+        )
+
+        # Segundo: se não existir conteúdo, procura o registro
+        # da turma atual.
+        if registro is None:
+
+            registro = next(
+                (r for r in registros_existentes if r.turma_id == turma.id),
+                None,
+            )
+
+        # Terceiro: reutiliza qualquer registro vazio existente,
+        # evitando criar duplicações desnecessárias.
+        if registro is None and registros_existentes:
+            registro = registros_existentes[0]
+
+        # Somente cria um registro quando realmente não existe
+        # nenhum para o aluno, ano e bimestre.
+        if registro is None:
+
+            RelatorioIndividual.objects.create(
                 aluno=aluno,
                 turma=turma,
                 ano_letivo=ano_letivo,
                 bimestre=bimestre,
-                defaults={
-                    "observacoes": texto,
-                    "escola": escola,
-                },
+                observacoes=texto,
+                escola=escola,
+            )
+
+        else:
+
+            registro.observacoes = texto
+
+            registro.save(
+                update_fields=[
+                    "observacoes",
+                    "atualizado_em",
+                ]
             )
 
     return JsonResponse(
-        {"status": "ok", "mensagem": "Relatório individual salvo com sucesso"}
+        {
+            "status": "ok",
+            "mensagem": "Relatório individual salvo com sucesso",
+        }
     )
 
 
 @login_required
 @require_GET
 def buscar_relatorio_individual(request):
+
     usuario = request.user
     escola = usuario.escola
 
     if usuario.role not in ["professor", "coordenador", "diretor"]:
-        return JsonResponse({"erro": "Acesso negado"}, status=403)
+        return JsonResponse(
+            {"erro": "Acesso negado"},
+            status=403,
+        )
 
     aluno_id = request.GET.get("aluno")
     turma_id = request.GET.get("turma")
@@ -231,19 +367,56 @@ def buscar_relatorio_individual(request):
 
     if not all([aluno_id, turma_id, ano_letivo]):
         return JsonResponse(
-            {"erro": "Parâmetros obrigatórios: aluno, turma, ano_letivo"}, status=400
+            {"erro": "Parâmetros obrigatórios: aluno, turma, ano_letivo"},
+            status=400,
         )
 
     try:
-        aluno = Aluno.objects.get(id=aluno_id, escola=escola)
-        turma = Turma.objects.get(id=turma_id, escola=escola)
-    except (Aluno.DoesNotExist, Turma.DoesNotExist):
-        return JsonResponse({"erro": "Aluno ou turma inválidos"}, status=404)
+        ano_letivo = int(ano_letivo)
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"erro": "Ano letivo inválido"},
+            status=400,
+        )
 
+    if ano_letivo < 2000 or ano_letivo > 2100:
+        return JsonResponse(
+            {"erro": "Ano letivo inválido"},
+            status=400,
+        )
+
+    try:
+        aluno = Aluno.objects.get(
+            id=aluno_id,
+            escola=escola,
+        )
+
+        turma = Turma.objects.get(
+            id=turma_id,
+            escola=escola,
+        )
+
+    except (Aluno.DoesNotExist, Turma.DoesNotExist):
+        return JsonResponse(
+            {"erro": "Aluno ou turma inválidos"},
+            status=404,
+        )
+
+    # ============================
+    # PERMISSÃO DO PROFESSOR
+    # ============================
     if usuario.role == "professor":
-        professor = Docente.objects.filter(user=usuario, escola=escola).first()
+
+        professor = Docente.objects.filter(
+            user=usuario,
+            escola=escola,
+        ).first()
+
         if not professor:
-            return JsonResponse({"erro": "Professor inválido"}, status=403)
+            return JsonResponse(
+                {"erro": "Professor inválido"},
+                status=403,
+            )
 
         permitido = TurmaDisciplina.objects.filter(
             professor=professor,
@@ -253,24 +426,32 @@ def buscar_relatorio_individual(request):
 
         if not permitido:
             return JsonResponse(
-                {"erro": "Turma não permitida para este professor"}, status=403
+                {"erro": "Turma não permitida para este professor"},
+                status=403,
             )
 
-    registros = RelatorioIndividual.objects.filter(
-        aluno=aluno,
-        turma=turma,
-        ano_letivo=int(ano_letivo),
-        escola=escola,
-    ).values("bimestre", "observacoes")
+    # ============================
+    # BUSCA DO HISTÓRICO COMPLETO
+    # ============================
 
-    resposta = {1: "", 2: "", 3: "", 4: ""}
-    for r in registros:
-        resposta[int(r["bimestre"])] = r["observacoes"] or ""
+    registros = obter_registros_relatorio_individual(
+        aluno=aluno,
+        ano_letivo=ano_letivo,
+        escola=escola,
+    )
+
+    resposta = {
+        1: "",
+        2: "",
+        3: "",
+        4: "",
+    }
+
+    for registro in registros:
+
+        resposta[int(registro.bimestre)] = registro.observacoes or ""
 
     return JsonResponse(resposta)
-
-
-from reportlab.lib import colors
 
 
 @login_required
@@ -310,12 +491,11 @@ def gerar_pdf_relatorio_individual(request):
     except (ValueError, Aluno.DoesNotExist, Turma.DoesNotExist):
         return HttpResponse("Aluno, turma ou ano letivo inválido.", status=400)
 
-    registros = RelatorioIndividual.objects.filter(
+    registros = obter_registros_relatorio_individual(
         aluno=aluno,
-        turma=turma,
         ano_letivo=ano_letivo,
         escola=escola,
-    ).order_by("bimestre")
+    )
 
     # =========================================
     # CONFIGURAÇÃO DA RESPOSTA PDF
@@ -446,7 +626,7 @@ def gerar_pdf_relatorio_individual(request):
     # CONTEÚDO DOS BIMESTRES
     # =========================================
 
-    if not registros.exists():
+    if not registros:
 
         story.append(
             Paragraph(
