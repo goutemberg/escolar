@@ -13,7 +13,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.db.models import Q, F
 from django.core.paginator import Paginator
 
 from home.models import Chamada, Docente, Turma
@@ -21,9 +21,6 @@ from home.models import Chamada, Docente, Turma
 from io import BytesIO
 from datetime import datetime
 from reportlab.lib.pagesizes import A4, landscape
-
-
-from django.db.models import Q
 
 
 def buscar_chamadas_relatorio(request):
@@ -50,7 +47,7 @@ def buscar_chamadas_relatorio(request):
     situacao = request.GET.get("situacao")
 
     # ===========================
-    # FILTROS
+    # FILTROS DE DATA
     # ===========================
 
     if data_inicio:
@@ -59,14 +56,52 @@ def buscar_chamadas_relatorio(request):
     if data_fim:
         chamadas = chamadas.filter(data__lte=data_fim)
 
+    # ===========================
+    # FILTRO DE PROFESSOR
+    # ===========================
+    #
+    # Busca chamadas:
+    # 1. Historicamente vinculadas ao professor;
+    # 2. Da turma e disciplina atualmente atribuídas
+    #    ao professor em TurmaDisciplina.
+    #
+    # Assim, o histórico do professor anterior permanece
+    # disponível para o professor atualmente responsável.
+
     if professor_id:
-        chamadas = chamadas.filter(professor_id=professor_id)
+
+        chamadas = chamadas.filter(
+            Q(professor_id=professor_id)
+            | Q(
+                turma__turmadisciplina__professor_id=professor_id,
+                turma__turmadisciplina__disciplina_id=F("disciplina_id"),
+                turma__turmadisciplina__escola_id=escola.id,
+            )
+        ).distinct()
+
+    # ===========================
+    # FILTRO DE TURMA
+    # ===========================
 
     if turma_id:
         chamadas = chamadas.filter(turma_id=turma_id)
 
+    # ===========================
+    # BUSCA TEXTUAL
+    # ===========================
+    #
+    # A busca continua procurando:
+    # - Professor registrado historicamente;
+    # - Turma;
+    # - Usuário que lançou a chamada.
+    #
+    # Adicionalmente, procura o nome do professor atual
+    # em TurmaDisciplina, na mesma turma e disciplina
+    # da chamada histórica.
+
     if busca:
-        chamadas = chamadas.filter(
+
+        busca_q = (
             Q(professor__nome__icontains=busca)
             | Q(turma__nome__icontains=busca)
             | Q(criado_por__first_name__icontains=busca)
@@ -74,10 +109,27 @@ def buscar_chamadas_relatorio(request):
             | Q(criado_por__username__icontains=busca)
         )
 
+        professor_atual_q = Q(
+            turma__turmadisciplina__professor__nome__icontains=busca,
+            turma__turmadisciplina__disciplina_id=F("disciplina_id"),
+            turma__turmadisciplina__escola_id=escola.id,
+        )
+
+        # Se um professor foi selecionado no filtro,
+        # considera o nome dele na atribuição atual.
+        if professor_id:
+            professor_atual_q &= Q(turma__turmadisciplina__professor_id=professor_id)
+
+        chamadas = chamadas.filter(busca_q | professor_atual_q).distinct()
+
+    # ===========================
+    # LISTA DE CHAMADAS
+    # ===========================
+
     chamadas_lista = list(chamadas)
 
     # ===========================
-    # SITUAÇÃO
+    # FILTRO DE SITUAÇÃO
     # ===========================
 
     if situacao in ["professor", "terceiro"]:
@@ -121,6 +173,10 @@ def buscar_chamadas_relatorio(request):
             chamadas_professor += 1
         else:
             chamadas_terceiros += 1
+
+    # ===========================
+    # RETORNO
+    # ===========================
 
     return {
         "chamadas": chamadas_lista,

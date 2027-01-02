@@ -12,8 +12,42 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from home.decorators import role_required
-from home.models import Aluno, Matricula, Turma
+from home.models import Aluno, AnoLetivo, Matricula, Turma
 from home.utils import get_ano_ativo
+
+# ============================================================
+# ANO LETIVO DE DESTINO DA MATRÍCULA
+# ============================================================
+
+
+def _get_ano_letivo_destino_matricula():
+    """
+    Retorna o próximo ano civil para novas matrículas.
+
+    Cria o registro de AnoLetivo apenas se ainda não existir.
+    Esse registro não abre nem ativa o ano letivo.
+    """
+    ano_destino = timezone.localdate().year + 1
+
+    campos_ano_letivo = {campo.name for campo in AnoLetivo._meta.fields}
+
+    defaults = {}
+
+    # O ano futuro deve nascer inativo e não encerrado,
+    # caso esses campos existam no modelo.
+    if "ativo" in campos_ano_letivo:
+        defaults["ativo"] = False
+
+    if "encerrado" in campos_ano_letivo:
+        defaults["encerrado"] = False
+
+    ano_letivo, _ = AnoLetivo.objects.get_or_create(
+        ano=ano_destino,
+        defaults=defaults,
+    )
+
+    return ano_letivo
+
 
 # ============================================================
 # LISTAGEM DE MATRÍCULAS
@@ -25,7 +59,18 @@ from home.utils import get_ano_ativo
 def listar_matriculas(request):
 
     escola = request.escola
-    ano_ativo = get_ano_ativo()
+    ano_letivo_ativo = get_ano_ativo()
+
+    # Por padrão, a listagem de matrículas mostra o próximo ano letivo,
+    # que é o destino das novas matrículas. O ano ativo da escola não
+    # é alterado. Um ano específico pode ser solicitado pela query string.
+    ano_ativo = _get_ano_letivo_destino_matricula()
+
+    ano_param = request.GET.get("ano_letivo_ano")
+    if ano_param and str(ano_param).isdigit():
+        ano_solicitado = AnoLetivo.objects.filter(ano=int(ano_param)).first()
+        if ano_solicitado:
+            ano_ativo = ano_solicitado
 
     matriculas = []
     turmas = []
@@ -55,6 +100,7 @@ def listar_matriculas(request):
         "pages/listar_matriculas.html",
         {
             "ano_ativo": ano_ativo,
+            "ano_letivo_ativo": ano_letivo_ativo,
             "matriculas": matriculas,
             "turmas": turmas,
         },
@@ -71,28 +117,29 @@ def listar_matriculas(request):
 def nova_matricula(request):
 
     escola = request.escola
-    ano_ativo = get_ano_ativo()
 
-    alunos = []
-    turmas = []
+    # A nova matrícula é destinada ao próximo ano civil.
+    # O registro é criado/reutilizado sem abrir ou ativar o ano.
+    ano_letivo_destino = _get_ano_letivo_destino_matricula()
 
-    if ano_ativo:
+    alunos = Aluno.objects.filter(
+        escola=escola,
+        ativo=True,
+    ).order_by("nome")
 
-        alunos = Aluno.objects.filter(
-            escola=escola,
-            ativo=True,
-        ).order_by("nome")
-
-        turmas = Turma.objects.filter(
-            escola=escola,
-            ano_letivo=ano_ativo,
-        ).order_by("nome")
+    # Só lista turmas que já estejam cadastradas para o ano de destino.
+    turmas = Turma.objects.filter(
+        escola=escola,
+        ano_letivo=ano_letivo_destino,
+    ).order_by("nome")
 
     return render(
         request,
         "pages/nova_matricula.html",
         {
-            "ano_ativo": ano_ativo,
+            "ano_ativo": get_ano_ativo(),
+            "ano_letivo_matricula": ano_letivo_destino,
+            "ano_letivo_ano": ano_letivo_destino.ano,
             "alunos": alunos,
             "turmas": turmas,
         },
@@ -112,22 +159,8 @@ def salvar_matricula(request):
     escola = request.escola
 
     # --------------------------------------------------------
-    # 1. Verificar ano letivo ativo
+    # 1. Ler JSON e validar o ano de destino
     # --------------------------------------------------------
-
-    ano_ativo = get_ano_ativo()
-
-    if not ano_ativo:
-
-        return JsonResponse(
-            {
-                "success": False,
-                "mensagem": (
-                    "Não existe um ano letivo ativo " "para realizar a matrícula."
-                ),
-            },
-            status=400,
-        )
 
     # --------------------------------------------------------
     # 2. Ler JSON
@@ -149,6 +182,35 @@ def salvar_matricula(request):
 
     aluno_id = data.get("aluno_id")
     turma_id = data.get("turma_id")
+    ano_informado = data.get("ano_letivo_ano")
+
+    ano_destino = timezone.localdate().year + 1
+
+    try:
+        ano_informado = int(ano_informado)
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {
+                "success": False,
+                "mensagem": "Ano letivo de destino inválido.",
+            },
+            status=400,
+        )
+
+    if ano_informado != ano_destino:
+        return JsonResponse(
+            {
+                "success": False,
+                "mensagem": (
+                    f"As novas matrículas devem ser destinadas "
+                    f"ao ano letivo {ano_destino}."
+                ),
+            },
+            status=400,
+        )
+
+    # Cria/reutiliza o próximo ano sem ativá-lo.
+    ano_letivo = _get_ano_letivo_destino_matricula()
 
     # --------------------------------------------------------
     # 3. Validar aluno
@@ -187,7 +249,7 @@ def salvar_matricula(request):
             Turma,
             id=turma_id,
             escola=escola,
-            ano_letivo=ano_ativo,
+            ano_letivo=ano_letivo,
         )
 
     # --------------------------------------------------------
@@ -197,7 +259,7 @@ def salvar_matricula(request):
     matricula_existente = (
         Matricula.objects.filter(
             aluno=aluno,
-            ano_letivo=ano_ativo,
+            ano_letivo=ano_letivo,
         )
         .select_related("turma")
         .first()
@@ -216,7 +278,7 @@ def salvar_matricula(request):
                 "success": False,
                 "mensagem": (
                     f"O aluno {aluno.nome} já possui uma matrícula "
-                    f"para o ano letivo {ano_ativo.ano}, "
+                    f"para o ano letivo {ano_letivo.ano}, "
                     f"na turma {turma_existente}."
                 ),
             },
@@ -239,7 +301,7 @@ def salvar_matricula(request):
 
             matricula = Matricula.objects.create(
                 aluno=aluno,
-                ano_letivo=ano_ativo,
+                ano_letivo=ano_letivo,
                 turma=turma,
                 data_matricula=timezone.now().date(),
                 status="ATIVA",
@@ -256,7 +318,7 @@ def salvar_matricula(request):
                 "success": False,
                 "mensagem": (
                     f"O aluno {aluno.nome} já possui uma matrícula "
-                    f"para o ano letivo {ano_ativo.ano}."
+                    f"para o ano letivo {ano_letivo.ano}."
                 ),
             },
             status=409,
@@ -270,7 +332,7 @@ def salvar_matricula(request):
 
         mensagem = (
             f"Matrícula de {aluno.nome} realizada com sucesso "
-            f"para o ano letivo {ano_ativo.ano}. "
+            f"para o ano letivo {ano_letivo.ano}. "
             f"A turma ainda não foi definida."
         )
 
@@ -278,7 +340,7 @@ def salvar_matricula(request):
 
         mensagem = (
             f"Matrícula de {aluno.nome} realizada com sucesso "
-            f"para o ano letivo {ano_ativo.ano}. "
+            f"para o ano letivo {ano_letivo.ano}. "
             f"O aluno já estava vinculado à turma "
             f"{turma.nome}."
         )
@@ -287,7 +349,7 @@ def salvar_matricula(request):
 
         mensagem = (
             f"Matrícula de {aluno.nome} realizada com sucesso "
-            f"para o ano letivo {ano_ativo.ano}. "
+            f"para o ano letivo {ano_letivo.ano}. "
             f"O aluno foi vinculado à turma {turma.nome}."
         )
 
@@ -302,7 +364,7 @@ def salvar_matricula(request):
             "matricula_id": matricula.id,
             "aluno_id": aluno.id,
             "turma_id": turma.id if turma else None,
-            "ano_letivo": ano_ativo.ano,
+            "ano_letivo": ano_letivo.ano,
             "aluno_ja_estava_na_turma": aluno_ja_esta_na_turma,
         },
         status=201,
@@ -321,17 +383,6 @@ def visualizar_matricula(request, matricula_id):
     escola = request.escola
     ano_ativo = get_ano_ativo()
 
-    if not ano_ativo:
-
-        return render(
-            request,
-            "pages/visualizar_matricula.html",
-            {
-                "ano_ativo": None,
-                "matricula": None,
-            },
-        )
-
     matricula = get_object_or_404(
         Matricula.objects.select_related(
             "aluno",
@@ -339,7 +390,6 @@ def visualizar_matricula(request, matricula_id):
             "ano_letivo",
         ),
         id=matricula_id,
-        ano_letivo=ano_ativo,
         aluno__escola=escola,
     )
 
@@ -347,7 +397,8 @@ def visualizar_matricula(request, matricula_id):
         request,
         "pages/visualizar_matricula.html",
         {
-            "ano_ativo": ano_ativo,
+            "ano_ativo": matricula.ano_letivo,
+            "ano_letivo_ativo": ano_ativo,
             "matricula": matricula,
         },
     )
@@ -365,18 +416,6 @@ def editar_matricula(request, matricula_id):
     escola = request.escola
     ano_ativo = get_ano_ativo()
 
-    if not ano_ativo:
-
-        return render(
-            request,
-            "pages/editar_matricula.html",
-            {
-                "ano_ativo": None,
-                "matricula": None,
-                "turmas": [],
-            },
-        )
-
     matricula = get_object_or_404(
         Matricula.objects.select_related(
             "aluno",
@@ -384,20 +423,20 @@ def editar_matricula(request, matricula_id):
             "ano_letivo",
         ),
         id=matricula_id,
-        ano_letivo=ano_ativo,
         aluno__escola=escola,
     )
 
     turmas = Turma.objects.filter(
         escola=escola,
-        ano_letivo=ano_ativo,
+        ano_letivo=matricula.ano_letivo,
     ).order_by("nome")
 
     return render(
         request,
         "pages/editar_matricula.html",
         {
-            "ano_ativo": ano_ativo,
+            "ano_ativo": matricula.ano_letivo,
+            "ano_letivo_ativo": ano_ativo,
             "matricula": matricula,
             "turmas": turmas,
         },
@@ -415,26 +454,8 @@ def editar_matricula(request, matricula_id):
 def salvar_edicao_matricula(request, matricula_id):
 
     escola = request.escola
-    ano_ativo = get_ano_ativo()
-
     # --------------------------------------------------------
-    # 1. Verificar ano letivo ativo
-    # --------------------------------------------------------
-
-    if not ano_ativo:
-
-        return JsonResponse(
-            {
-                "success": False,
-                "mensagem": (
-                    "Não existe um ano letivo ativo " "para editar a matrícula."
-                ),
-            },
-            status=400,
-        )
-
-    # --------------------------------------------------------
-    # 2. Buscar matrícula
+    # 1. Buscar matrícula independentemente do ano ativo
     # --------------------------------------------------------
 
     matricula = get_object_or_404(
@@ -444,7 +465,6 @@ def salvar_edicao_matricula(request, matricula_id):
             "ano_letivo",
         ),
         id=matricula_id,
-        ano_letivo=ano_ativo,
         aluno__escola=escola,
     )
 

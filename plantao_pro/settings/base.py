@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "corsheaders",
     "auditoria.apps.AuditoriaConfig",
     "rbac",
+    "backup_manager.apps.BackupManagerConfig",
+    "declaracoes.apps.DeclaracoesConfig",
 ]
 
 MIDDLEWARE = [
