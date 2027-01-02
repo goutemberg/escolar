@@ -30,7 +30,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-MAX_TEXTO = 3000  # limite seguro (pode ajustar)
+MAX_TEXTO = 30000000000000000  # limite seguro (pode ajustar)
 
 
 @login_required

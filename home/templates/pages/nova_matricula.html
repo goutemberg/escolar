@@ -222,266 +222,269 @@
 
     <div class="matriculas-header">
       <h1>Nova Matrícula</h1>
-
       <div class="linha-titulo"></div>
     </div>
 
-    {% if ano_ativo %}
-      <!--  =====================================================
-           ANO LETIVO
-           =====================================================  -->
+    <!--  =====================================================
+         ANO LETIVO DE DESTINO (PRÓXIMO ANO CIVIL)
+         Não depende do ano letivo atualmente aberto.
+         =====================================================  -->
 
-      <div class="ano-letivo-box">
-        <div class="ano-letivo-info">
-          Ano Letivo:
-          <span>{{ ano_ativo.ano }}</span>
-        </div>
+    <div class="ano-letivo-box">
+      <div class="ano-letivo-info">
+    Ano letivo da matrícula:
+    <strong>{{ ano_letivo_matricula.ano }}</strong>
+</div>
+      <input type="hidden" id="anoLetivoMatricula" name="ano_letivo_ano" value="">
+      <small class="text-muted">
+        Esta matrícula será destinada ao próximo ano letivo. O ano atual da escola não será alterado.
+      </small>
+    </div>
+
+    <!--  =====================================================
+         FORMULÁRIO
+         =====================================================  -->
+
+    <div class="matricula-card">
+      <h2>Dados da Matrícula</h2>
+
+      <!-- ALUNO -->
+      <div class="campo-matricula">
+        <label for="aluno">Aluno</label>
+        <select id="aluno" name="aluno">
+          <option value="">Selecione o aluno</option>
+          {% for aluno in alunos %}
+            <option value="{{ aluno.id }}">{{ aluno.nome }} — Matrícula {{ aluno.matricula }}</option>
+          {% endfor %}
+        </select>
       </div>
 
-      <!--  =====================================================
-           FORMULÁRIO
-           =====================================================  -->
-
-      <div class="matricula-card">
-        <h2>Dados da Matrícula</h2>
-
-        <!--  =================================================
-             ALUNO
-             =================================================  -->
-
-        <div class="campo-matricula">
-          <label for="aluno">Aluno</label>
-
-          <select id="aluno" name="aluno">
-            <option value="">Selecione o aluno</option>
-
-            {% for aluno in alunos %}
-              <option value="{{ aluno.id }}">{{ aluno.nome }} — Matrícula {{ aluno.matricula }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <!--  =================================================
-             TURMA
-             =================================================  -->
-
-        <div class="campo-matricula">
-          <label for="turma">
-            Turma
-            <span style="font-weight: 400; color: #6c757d;">(opcional)</span>
-          </label>
-
-          <select id="turma" name="turma">
-            <option value="">Sem turma definida</option>
-
-            {% for turma in turmas %}
-              <option value="{{ turma.id }}">{{ turma.nome }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <!--  =================================================
-             MENSAGEM
-             =================================================  -->
-
-        <div id="mensagemMatricula" class="mensagem-matricula"></div>
-
-        <!--  =================================================
-             AÇÕES
-             =================================================  -->
-
-        <div class="acoes-formulario">
-          <button type="button" id="btnConfirmarMatricula" class="btn-confirmar" disabled>
-            <i class="bi bi-check-lg"></i>
-            Confirmar Matrícula
-          </button>
-
-          <a href="{% url 'matricula:listar' %}" class="btn-cancelar">Cancelar</a>
-        </div>
+      <!-- TURMA -->
+      <div class="campo-matricula">
+        <label for="turma">
+          Turma
+          <span style="font-weight: 400; color: #6c757d;">(opcional)</span>
+        </label>
+        <select id="turma" name="turma">
+          <option value="">Sem turma definida</option>
+          {% for turma in turmas %}
+            <option value="{{ turma.id }}">{{ turma.nome }}</option>
+          {% endfor %}
+        </select>
       </div>
-    {% else %}
-      <!--  =====================================================
-           SEM ANO ATIVO
-           =====================================================  -->
 
-      <div class="alert alert-warning">
-        <i class="bi bi-exclamation-triangle"></i>
+      <!-- MENSAGEM -->
+      <div id="mensagemMatricula" class="mensagem-matricula"></div>
 
-        Não existe um ano letivo ativo no momento.
+      <!-- AÇÕES -->
+      <div class="acoes-formulario">
+        <button type="button" id="btnConfirmarMatricula" class="btn-confirmar" disabled>
+          <i class="bi bi-check-lg"></i>
+          Confirmar Matrícula
+        </button>
+        <a href="{% url 'matricula:listar' %}" class="btn-cancelar">Cancelar</a>
       </div>
-    {% endif %}
+    </div>
   </div>
 {% endblock %}
 
 {% block extra_js %}
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      const alunoSelect = document.getElementById('aluno')
-      const turmaSelect = document.getElementById('turma')
-      const btnConfirmar = document.getElementById('btnConfirmarMatricula')
-      const mensagem = document.getElementById('mensagemMatricula')
-    
-      if (!alunoSelect || !turmaSelect || !btnConfirmar) {
-        return
-      }
-    
-      /* ============================================================
-               CSRF
-               ============================================================ */
-    
-      function getCookie(name) {
-        let cookieValue = null
-    
+ <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const alunoSelect = document.getElementById('aluno');
+    const turmaSelect = document.getElementById('turma');
+    const btnConfirmar = document.getElementById('btnConfirmarMatricula');
+    const mensagem = document.getElementById('mensagemMatricula');
+    const anoLetivoInput = document.getElementById('anoLetivoMatricula');
+    const anoLetivoExibido = document.getElementById('anoLetivoExibido');
+
+    // A matrícula nova é destinada ao próximo ano civil.
+    const anoMatricula = new Date().getFullYear() + 1;
+
+    if (anoLetivoInput) {
+        anoLetivoInput.value = String(anoMatricula);
+    }
+
+    if (anoLetivoExibido) {
+        anoLetivoExibido.textContent = String(anoMatricula);
+    }
+
+    if (!alunoSelect || !turmaSelect || !btnConfirmar) {
+        console.error('Elementos da matrícula não encontrados.');
+        return;
+    }
+
+    let salvando = false;
+
+    const textoBotaoOriginal =
+        '<i class="bi bi-check-lg"></i> Confirmar Matrícula';
+
+    /* ============================================================
+       CSRF
+       ============================================================ */
+
+    function getCookie(name) {
+        let cookieValue = null;
+
         if (document.cookie && document.cookie !== '') {
-          const cookies = document.cookie.split(';')
-    
-          for (let cookie of cookies) {
-            cookie = cookie.trim()
-    
-            if (cookie.startsWith(name + '=')) {
-              cookieValue = decodeURIComponent(cookie.substring(name.length + 1))
-    
-              break
+            const cookies = document.cookie.split(';');
+
+            for (let cookie of cookies) {
+                cookie = cookie.trim();
+
+                if (cookie.startsWith(name + '=')) {
+                    cookieValue = decodeURIComponent(
+                        cookie.substring(name.length + 1)
+                    );
+                    break;
+                }
             }
-          }
         }
-    
-        return cookieValue
-      }
-    
-      /* ============================================================
-               MENSAGEM
-               ============================================================ */
-    
-      function mostrarMensagem(texto, tipo) {
-        mensagem.textContent = texto
-    
-        mensagem.className = 'mensagem-matricula ' + tipo
-      }
-    
-      function limparMensagem() {
-        mensagem.textContent = ''
-    
-        mensagem.className = 'mensagem-matricula'
-      }
-    
-      /* ============================================================
-               HABILITAR / DESABILITAR BOTÃO
-               ============================================================ */
-    
-      function atualizarBotao() {
-        const alunoSelecionado = alunoSelect.value !== ''
-    
-        /*
-         * A turma é opcional.
-         * Portanto, somente o aluno é obrigatório.
-         */
-    
-        btnConfirmar.disabled = !alunoSelecionado
-      }
-    
-      alunoSelect.addEventListener('change', function () {
-        limparMensagem()
-    
-        atualizarBotao()
-      })
-    
-      turmaSelect.addEventListener('change', function () {
-        limparMensagem()
-    
-        atualizarBotao()
-      })
-    
-      /* ============================================================
-               SALVAR MATRÍCULA
-               ============================================================ */
-    
-      btnConfirmar.addEventListener('click', async function () {
-        const alunoId = alunoSelect.value
-    
-        /*
-         * Se nenhuma turma for selecionada,
-         * enviamos null para o backend.
-         */
-    
-        const turmaId = turmaSelect.value || null
-    
+
+        return cookieValue;
+    }
+
+    /* ============================================================
+       MENSAGEM
+       ============================================================ */
+
+    function mostrarMensagem(texto, tipo) {
+        if (!mensagem) return;
+
+        mensagem.textContent = texto;
+        mensagem.className = 'mensagem-matricula ' + tipo;
+    }
+
+    function limparMensagem() {
+        if (!mensagem) return;
+
+        mensagem.textContent = '';
+        mensagem.className = 'mensagem-matricula';
+    }
+
+    /* ============================================================
+       HABILITAR / DESABILITAR BOTÃO
+
+       O aluno é obrigatório.
+       A turma é opcional.
+       ============================================================ */
+
+    function atualizarBotao() {
+        const alunoId = String(alunoSelect.value || '').trim();
+
+        // Habilita o botão somente com aluno selecionado.
+        // Não exige seleção de turma.
+        btnConfirmar.disabled = !alunoId || salvando;
+    }
+
+    function aoAlterarSelecao() {
+        limparMensagem();
+        atualizarBotao();
+    }
+
+    alunoSelect.addEventListener('change', aoAlterarSelecao);
+    alunoSelect.addEventListener('input', aoAlterarSelecao);
+
+    turmaSelect.addEventListener('change', aoAlterarSelecao);
+
+    /* ============================================================
+       SALVAR MATRÍCULA
+       ============================================================ */
+
+    btnConfirmar.addEventListener('click', async function (event) {
+        event.preventDefault();
+
+        if (salvando) return;
+
+        const alunoId = String(alunoSelect.value || '').trim();
+
+        // Turma opcional: envia null quando não selecionada.
+        const turmaId = turmaSelect.value || null;
+
         if (!alunoId) {
-          mostrarMensagem('Selecione o aluno.', 'erro')
-    
-          atualizarBotao()
-    
-          return
+            mostrarMensagem('Selecione o aluno.', 'erro');
+            atualizarBotao();
+            return;
         }
-    
-        limparMensagem()
-    
-        btnConfirmar.disabled = true
-    
-        btnConfirmar.innerHTML = '<i class="bi bi-hourglass-split"></i> Salvando...'
-    
+
+        limparMensagem();
+
+        salvando = true;
+        btnConfirmar.disabled = true;
+        btnConfirmar.innerHTML =
+            '<i class="bi bi-hourglass-split"></i> Salvando...';
+
         try {
-          const response = await fetch("{% url 'matricula:salvar' %}", {
-            method: 'POST',
-    
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRFToken': getCookie('csrftoken')
-            },
-    
-            body: JSON.stringify({
-              aluno_id: alunoId,
-              turma_id: turmaId
-            })
-          })
-    
-          let data = {}
-    
-          try {
-            data = await response.json()
-          } catch (error) {
-            data = {
-              success: false,
-              mensagem: 'Resposta inválida do servidor.'
+            const response = await fetch("{% url 'matricula:salvar' %}", {
+                method: 'POST',
+
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+
+                body: JSON.stringify({
+                    aluno_id: alunoId,
+                    turma_id: turmaId,
+                    ano_letivo_ano: anoMatricula
+                })
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (error) {
+                data = {
+                    success: false,
+                    mensagem: 'Resposta inválida do servidor.'
+                };
             }
-          }
-    
-          if (!response.ok || !data.success) {
-            mostrarMensagem(data.mensagem || 'Não foi possível realizar a matrícula.', 'erro')
-    
-            btnConfirmar.disabled = false
-    
-            btnConfirmar.innerHTML = '<i class="bi bi-check-lg"></i> Confirmar Matrícula'
-    
-            return
-          }
-    
-          /* =================================================
-                   SUCESSO
-                 ================================================= */
-    
-          mostrarMensagem(data.mensagem || 'Matrícula realizada com sucesso.', 'sucesso')
-    
-          /*
-           * Aguarda brevemente para o usuário
-           * visualizar a confirmação.
-           */
-    
-          setTimeout(function () {
-            window.location.href = "{% url 'matricula:listar' %}"
-          }, 800)
+
+            if (!response.ok || !data.success) {
+                mostrarMensagem(
+                    data.mensagem || 'Não foi possível realizar a matrícula.',
+                    'erro'
+                );
+
+                salvando = false;
+                btnConfirmar.innerHTML = textoBotaoOriginal;
+                atualizarBotao();
+
+                return;
+            }
+
+            /* ====================================================
+               SUCESSO
+               ==================================================== */
+
+            mostrarMensagem(
+                data.mensagem || 'Matrícula realizada com sucesso.',
+                'sucesso'
+            );
+
+            setTimeout(function () {
+                window.location.href =
+                    "{% url 'matricula:listar' %}?ano_letivo_ano=" +
+                    anoMatricula;
+            }, 800);
+
         } catch (error) {
-          console.error('Erro ao salvar matrícula:', error)
-    
-          mostrarMensagem('Erro inesperado ao realizar a matrícula.', 'erro')
-    
-          btnConfirmar.disabled = false
-    
-          btnConfirmar.innerHTML = '<i class="bi bi-check-lg"></i> Confirmar Matrícula'
+            console.error('Erro ao salvar matrícula:', error);
+
+            mostrarMensagem(
+                'Erro inesperado ao realizar a matrícula.',
+                'erro'
+            );
+
+            salvando = false;
+            btnConfirmar.innerHTML = textoBotaoOriginal;
+            atualizarBotao();
         }
-      })
-    
-      atualizarBotao()
-    })
-  </script>
+    });
+
+    // Atualiza o estado inicial do botão ao carregar a página.
+    atualizarBotao();
+});
+</script>
 {% endblock %}

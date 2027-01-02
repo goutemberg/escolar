@@ -1,3 +1,4 @@
+
 {% extends 'layout/base.html' %}
 
 {% block title %}
@@ -5,614 +6,860 @@
 {% endblock %}
 
 {% block content %}
-  <div class="container py-4">
-    <!-- BOTÕES DE AÇÃO -->
-    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
-      <a href="{% url 'matricula:visualizar' matricula.id %}" class="btn btn-outline-secondary">
+
+<div class="container-fluid py-4 pagina-matricula">
+
+  <!-- AÇÕES -->
+  <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="bi bi-person-vcard"></i>
+        Declaração de Matrícula
+      </h2>
+      <p class="text-muted mb-0">Documento de matrícula do aluno</p>
+    </div>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'matricula:visualizar' matricula.id %}"
+         class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i>
         Voltar
       </a>
 
-      <button type="button" class="btn btn-primary" onclick="window.print()">
+      <button type="button"
+              class="btn btn-primary"
+              onclick="window.print()">
         <i class="bi bi-printer"></i>
         Imprimir
       </button>
     </div>
-
-    <!-- DOCUMENTO -->
-    <div class="comprovante">
-      <!-- ========================================= -->
-      <!-- CABEÇALHO -->
-      <!-- ========================================= -->
-
-      <div class="cabecalho">
-        <div class="logo-area">
-          {% if escola.logo %}
-            <img src="{{ escola.logo.url }}" alt="Logo da escola" class="logo-escola" />
-          {% endif %}
-        </div>
-
-        <div class="dados-escola">
-          <h1>{{ escola.nome }}</h1>
-
-          {% if escola.cnpj %}
-            <div>CNPJ: {{ escola.cnpj }}</div>
-          {% endif %}
-
-          {% if escola.endereco %}
-            <div>
-              {{ escola.endereco }}
-              {% if escola.numero %}
-                , {{ escola.numero }}
-              {% endif %}
-            </div>
-          {% endif %}
-
-          {% if escola.bairro or escola.cidade or escola.estado %}
-            <div>
-              {% if escola.bairro %}
-                {{ escola.bairro }}
-              {% endif %}
-
-              {% if escola.cidade %}
-                - {{ escola.cidade }}
-              {% endif %}
-
-              {% if escola.estado %}
-                / {{ escola.estado }}
-              {% endif %}
-            </div>
-          {% endif %}
-
-          {% if escola.cep %}
-            <div>CEP: {{ escola.cep }}</div>
-          {% endif %}
-
-          {% if escola.telefone %}
-            <div>Tel.: {{ escola.telefone }}</div>
-          {% endif %}
-
-          {% if escola.email %}
-            <div>{{ escola.email }}</div>
-          {% endif %}
-        </div>
-      </div>
-
-      <div class="linha"></div>
-
-      <!-- ========================================= -->
-      <!-- TÍTULO -->
-      <!-- ========================================= -->
-
-      <div class="titulo">
-        <h2>DECLARAÇÃO DE MATRÍCULA</h2>
-
-        <div class="ano-letivo">Ano Letivo {{ matricula.ano_letivo.ano }}</div>
-      </div>
-
-      <!-- ========================================= -->
-      <!-- DADOS DA MATRÍCULA -->
-      <!-- ========================================= -->
-
-      <section>
-        <h3>Dados da Matrícula</h3>
-
-        <div class="grid">
-          <div class="campo">
-            <span>Nº da Matrícula</span>
-
-            <strong>{{ matricula.aluno.matricula }}</strong>
-          </div>
-
-          <div class="campo">
-            <span>Data da Matrícula</span>
-
-            <strong>{{ matricula.data_matricula|date:'d/m/Y' }}</strong>
-          </div>
-
-          <div class="campo">
-            <span>Status</span>
-
-            <strong>{{ matricula.get_status_display }}</strong>
-          </div>
-
-          <div class="campo">
-            <span>Ano Letivo</span>
-
-            <strong>{{ matricula.ano_letivo.ano }}</strong>
-          </div>
-        </div>
-      </section>
-
-      <!-- ========================================= -->
-      <!-- DADOS DO ALUNO -->
-      <!-- ========================================= -->
-
-      <section>
-        <h3>Dados do Aluno</h3>
-
-        <div class="grid">
-          <div class="campo campo-largo">
-            <span>Nome Completo</span>
-
-            <strong>{{ matricula.aluno.nome }}</strong>
-          </div>
-
-          {% if matricula.aluno.cpf %}
-            <div class="campo">
-              <span>CPF</span>
-
-              <strong>{{ matricula.aluno.cpf }}</strong>
-            </div>
-          {% endif %}
-
-          {% if matricula.aluno.data_nascimento %}
-            <div class="campo">
-              <span>Data de Nascimento</span>
-
-              <strong>{{ matricula.aluno.data_nascimento|date:'d/m/Y' }}</strong>
-            </div>
-          {% endif %}
-        </div>
-      </section>
-
-      <!-- ========================================= -->
-      <!-- RESPONSÁVEIS -->
-      <!-- ========================================= -->
-
-      {% if matricula.aluno.responsaveis.all %}
-        <section>
-          <h3>Responsáveis</h3>
-
-          <div class="responsaveis">
-            {% for responsavel in matricula.aluno.responsaveis.all %}
-              <div class="responsavel-card">
-                <div class="responsavel-cabecalho">
-                  <strong>
-                    {% if responsavel.tipo %}
-                      {{ responsavel.get_tipo_display }}
-                    {% elif responsavel.parentesco %}
-                      {{ responsavel.parentesco }}
-                    {% else %}
-                      Responsável
-                    {% endif %}
-                  </strong>
-                </div>
-
-                <div class="responsavel-grid">
-                  <div class="campo">
-                    <span>Nome</span>
-
-                    <strong>{{ responsavel.nome }}</strong>
-                  </div>
-
-                  {% if responsavel.parentesco %}
-                    <div class="campo">
-                      <span>Parentesco</span>
-
-                      <strong>{{ responsavel.parentesco }}</strong>
-                    </div>
-                  {% endif %}
-
-                  {% if responsavel.cpf %}
-                    <div class="campo">
-                      <span>CPF</span>
-
-                      <strong>{{ responsavel.cpf }}</strong>
-                    </div>
-                  {% endif %}
-
-                  {% if responsavel.telefone %}
-                    <div class="campo">
-                      <span>Telefone</span>
-
-                      <strong>{{ responsavel.telefone }}</strong>
-                    </div>
-                  {% endif %}
-
-                  {% if responsavel.email %}
-                    <div class="campo campo-largo">
-                      <span>E-mail</span>
-
-                      <strong>{{ responsavel.email }}</strong>
-                    </div>
-                  {% endif %}
-                </div>
-              </div>
-            {% endfor %}
-          </div>
-        </section>
-      {% endif %}
-
-      <!-- ========================================= -->
-      <!-- DADOS ESCOLARES -->
-      <!-- ========================================= -->
-
-      <section>
-        <h3>Dados Escolares</h3>
-
-        <div class="grid">
-          <div class="campo">
-            <span>Turma</span>
-
-            <strong>
-              {% if matricula.turma %}
-                {{ matricula.turma.nome }}
-              {% else %}
-                Sem turma definida
-              {% endif %}
-            </strong>
-          </div>
-
-          {% if matricula.turma.turno %}
-            <div class="campo">
-              <span>Turno</span>
-
-              <strong>{{ matricula.turma.turno }}</strong>
-            </div>
-          {% endif %}
-
-          {% if matricula.turma.sala %}
-            <div class="campo">
-              <span>Sala</span>
-
-              <strong>{{ matricula.turma.sala }}</strong>
-            </div>
-          {% endif %}
-        </div>
-      </section>
-
-      <!-- ========================================= -->
-      <!-- DECLARAÇÃO -->
-      <!-- ========================================= -->
-
-      <div class="declaracao">
-        <p>
-          Declaramos, para os devidos fins, que o(a) aluno(a)
-          <strong>{{ matricula.aluno.nome }}</strong>
-          encontra-se regularmente matriculado(a) nesta instituição de ensino para o ano letivo de
-          <strong>{{ matricula.ano_letivo.ano }}</strong>, conforme os registros acadêmicos da escola.
-        </p>
-      </div>
-
-      <!-- ========================================= -->
-      <!-- OBSERVAÇÃO -->
-      <!-- ========================================= -->
-
-      {% if matricula.observacao %}
-        <section>
-          <h3>Observação</h3>
-
-          <div class="observacao">{{ matricula.observacao|linebreaksbr }}</div>
-        </section>
-      {% endif %}
-
-      <!-- ========================================= -->
-      <!-- DATA -->
-      <!-- ========================================= -->
-
-      <div class="data-documento">
-        {% if escola.cidade %}
-          {{ escola.cidade }},
-        {% endif %}
-
-        {{ matricula.data_matricula|date:'d' }}
-        de
-        {{ matricula.data_matricula|date:'F' }}
-        de
-        {{ matricula.data_matricula|date:'Y' }}.
-      </div>
-
-      <!-- ========================================= -->
-      <!-- ASSINATURA -->
-      <!-- ========================================= -->
-
-      <div class="assinatura">
-        <div class="linha-assinatura"></div>
-
-        <strong>Direção da Escola</strong>
-
-        <span>Responsável pela emissão</span>
-      </div>
-
-      <!-- ========================================= -->
-      <!-- RODAPÉ -->
-      <!-- ========================================= -->
-
-      <div class="rodape">
-        Documento emitido pelo sistema escolar.
-
-        <br />
-
-        Matrícula:
-        {{ matricula.aluno.matricula }}
-
-        | Ano:
-        {{ matricula.ano_letivo.ano }}
-      </div>
-    </div>
   </div>
 
-  <!-- ========================================= -->
-  <!-- ESTILOS -->
-  <!-- ========================================= -->
+  <!-- DOCUMENTO -->
+  <div class="documento-matricula">
 
-  <style>
-    body {
-      background: #f5f6fa;
-    }
-    
-    .comprovante {
-      max-width: 900px;
-      margin: 0 auto;
-      background: #ffffff;
-      padding: 55px 65px;
-      border-radius: 8px;
-      box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
-      color: #212529;
-    }
-    
-    /* CABEÇALHO */
-    
-    .cabecalho {
-      display: flex;
-      align-items: center;
-      gap: 25px;
-    }
-    
-    .logo-area {
-      width: 100px;
-      min-width: 100px;
-      text-align: center;
-    }
-    
-    .logo-escola {
-      max-width: 90px;
-      max-height: 90px;
-      object-fit: contain;
-    }
-    
-    .dados-escola {
-      flex: 1;
-      text-align: center;
-    }
-    
-    .dados-escola h1 {
-      font-size: 22px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      text-transform: uppercase;
-    }
-    
-    .dados-escola div {
-      font-size: 13px;
-      margin-bottom: 3px;
-    }
-    
-    .linha {
-      border-top: 2px solid #212529;
-      margin: 25px 0 30px;
-    }
-    
-    /* TÍTULO */
-    
-    .titulo {
-      text-align: center;
-      margin-bottom: 35px;
-    }
-    
-    .titulo h2 {
-      font-size: 22px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    
-    .ano-letivo {
-      font-size: 15px;
-      font-weight: 600;
-    }
-    
-    /* SEÇÕES */
-    
-    section {
-      margin-bottom: 28px;
-    }
-    
-    section h3 {
-      font-size: 15px;
-      font-weight: 700;
-      border-bottom: 1px solid #dee2e6;
-      padding-bottom: 7px;
-      margin-bottom: 15px;
-    }
-    
-    /* GRID */
-    
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 18px 25px;
-    }
-    
-    .campo {
-      min-height: 45px;
-    }
-    
-    .campo-largo {
-      grid-column: span 2;
-    }
-    
-    .campo span {
-      display: block;
-      color: #6c757d;
-      font-size: 11px;
-      margin-bottom: 4px;
-      text-transform: uppercase;
-    }
-    
-    .campo strong {
-      display: block;
-      font-size: 14px;
-    }
-    
-    /* RESPONSÁVEIS */
-    
-    .responsaveis {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-    
-    .responsavel-card {
-      border: 1px solid #dee2e6;
-      border-radius: 6px;
-      padding: 15px;
-      page-break-inside: avoid;
-    }
-    
-    .responsavel-cabecalho {
-      border-bottom: 1px solid #e9ecef;
-      padding-bottom: 8px;
-      margin-bottom: 14px;
-      font-size: 14px;
-    }
-    
-    .responsavel-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px 25px;
-    }
-    
-    /* DECLARAÇÃO */
-    
-    .declaracao {
-      margin: 35px 0;
-      text-align: justify;
-      line-height: 1.8;
-      font-size: 14px;
-    }
-    
-    /* OBSERVAÇÃO */
-    
-    .observacao {
-      border: 1px solid #dee2e6;
-      border-radius: 5px;
-      padding: 12px;
-      font-size: 13px;
-      line-height: 1.6;
-    }
-    
-    /* DATA */
-    
-    .data-documento {
-      margin-top: 45px;
-      text-align: right;
-      font-size: 14px;
-    }
-    
-    /* ASSINATURA */
-    
-    .assinatura {
-      width: 300px;
-      margin: 75px auto 0;
-      text-align: center;
-    }
-    
-    .linha-assinatura {
-      border-top: 1px solid #212529;
-      margin-bottom: 8px;
-    }
-    
-    .assinatura strong,
-    .assinatura span {
-      display: block;
-    }
-    
-    .assinatura strong {
-      font-size: 13px;
-    }
-    
-    .assinatura span {
-      font-size: 11px;
-      color: #6c757d;
-      margin-top: 3px;
-    }
-    
-    /* RODAPÉ */
-    
-    .rodape {
-      border-top: 1px solid #dee2e6;
-      margin-top: 55px;
-      padding-top: 12px;
-      text-align: center;
-      font-size: 10px;
-      color: #6c757d;
-    }
-    
-    /* IMPRESSÃO */
-    
-    @media print {
-      body {
-        background: #ffffff !important;
-      }
-    
-      .no-print {
-        display: none !important;
-      }
-    
-      .container {
-        max-width: none !important;
-        width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-    
-      .comprovante {
-        max-width: none;
-        width: 100%;
-        margin: 0;
-        padding: 25px 40px;
-        border-radius: 0;
-        box-shadow: none;
-      }
-    
-      .responsavel-card {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-    
-      @page {
-        size: A4;
-        margin: 10mm;
-      }
-    }
-    
-    /* RESPONSIVO */
-    
-    @media (max-width: 768px) {
-      .comprovante {
-        padding: 30px 20px;
-      }
-    
-      .cabecalho {
-        flex-direction: column;
-      }
-    
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    
-      .responsavel-grid {
-        grid-template-columns: 1fr;
-      }
-    
-      .campo-largo {
-        grid-column: span 1;
-      }
-    
-      .data-documento {
-        text-align: left;
-      }
-    }
-  </style>
+    <!-- CABEÇALHO INSTITUCIONAL -->
+    <div class="documento-cabecalho">
+
+      {% if escola.logo %}
+        <div class="documento-logo">
+          <img src="{{ escola.logo.url }}" alt="Logo da escola">
+        </div>
+      {% endif %}
+
+      <div class="documento-escola">
+        <h1>{{ escola.nome }}</h1>
+
+        {% if escola.cnpj %}
+          <div>CNPJ: {{ escola.cnpj }}</div>
+        {% endif %}
+
+        {% if escola.endereco %}
+          <div>
+            {{ escola.endereco }}
+            {% if escola.numero %}, {{ escola.numero }}{% endif %}
+          </div>
+        {% endif %}
+
+        {% if escola.bairro or escola.cidade or escola.estado %}
+          <div>
+            {% if escola.bairro %}{{ escola.bairro }}{% endif %}
+            {% if escola.cidade %} - {{ escola.cidade }}{% endif %}
+            {% if escola.estado %} / {{ escola.estado }}{% endif %}
+          </div>
+        {% endif %}
+
+        {% if escola.cep %}
+          <div>CEP: {{ escola.cep }}</div>
+        {% endif %}
+
+        {% if escola.telefone %}
+          <div>Telefone: {{ escola.telefone }}</div>
+        {% endif %}
+
+        {% if escola.email %}
+          <div>{{ escola.email }}</div>
+        {% endif %}
+      </div>
+
+      <div class="documento-ano">
+        <span>Ano letivo</span>
+        <strong>{{ matricula.ano_letivo.ano }}</strong>
+      </div>
+
+    </div>
+
+    <div class="documento-linha"></div>
+
+    <!-- TÍTULO -->
+    <div class="documento-titulo">
+      <h2>DECLARAÇÃO DE MATRÍCULA</h2>
+      <p>Comprovante de vínculo escolar</p>
+    </div>
+
+    <!-- DADOS DA MATRÍCULA -->
+    <section class="documento-secao">
+      <h3>
+        <i class="bi bi-card-checklist"></i>
+        Dados da Matrícula
+      </h3>
+
+      <div class="dados-grid quatro-colunas">
+
+        <div class="campo">
+          <span>Nº da Matrícula</span>
+          <strong>{{ matricula.aluno.matricula }}</strong>
+        </div>
+
+        <div class="campo">
+          <span>Data da Matrícula</span>
+          <strong>{{ matricula.data_matricula|date:'d/m/Y' }}</strong>
+        </div>
+
+        <div class="campo">
+          <span>Status</span>
+          <strong>{{ matricula.get_status_display }}</strong>
+        </div>
+
+        <div class="campo">
+          <span>Ano Letivo</span>
+          <strong>{{ matricula.ano_letivo.ano }}</strong>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DADOS DO ALUNO -->
+    <section class="documento-secao">
+      <h3>
+        <i class="bi bi-person"></i>
+        Dados do Aluno
+      </h3>
+
+      <div class="dados-grid duas-colunas">
+
+        <div class="campo campo-completo">
+          <span>Nome Completo</span>
+          <strong class="nome-aluno">{{ matricula.aluno.nome }}</strong>
+        </div>
+
+        {% if matricula.aluno.cpf %}
+          <div class="campo">
+            <span>CPF</span>
+            <strong>{{ matricula.aluno.cpf }}</strong>
+          </div>
+        {% endif %}
+
+        {% if matricula.aluno.data_nascimento %}
+          <div class="campo">
+            <span>Data de Nascimento</span>
+            <strong>{{ matricula.aluno.data_nascimento|date:'d/m/Y' }}</strong>
+          </div>
+        {% endif %}
+
+      </div>
+    </section>
+
+    <!-- RESPONSÁVEIS -->
+    {% if matricula.aluno.responsaveis.all %}
+      <section class="documento-secao">
+        <h3>
+          <i class="bi bi-people"></i>
+          Responsáveis
+        </h3>
+
+        <div class="responsaveis-grid">
+
+          {% for responsavel in matricula.aluno.responsaveis.all %}
+
+            <div class="responsavel-card">
+
+              <div class="responsavel-titulo">
+                {% if responsavel.tipo %}
+                  {{ responsavel.get_tipo_display }}
+                {% elif responsavel.parentesco %}
+                  {{ responsavel.parentesco }}
+                {% else %}
+                  Responsável
+                {% endif %}
+              </div>
+
+              <div class="dados-grid duas-colunas">
+
+                <div class="campo campo-completo">
+                  <span>Nome</span>
+                  <strong>{{ responsavel.nome }}</strong>
+                </div>
+
+                {% if responsavel.parentesco %}
+                  <div class="campo">
+                    <span>Parentesco</span>
+                    <strong>{{ responsavel.parentesco }}</strong>
+                  </div>
+                {% endif %}
+
+                {% if responsavel.profissao %}
+  <div class="campo">
+    <span>Profissão</span>
+    <strong>{{ responsavel.profissao }}</strong>
+  </div>
+{% endif %}
+
+                {% if responsavel.cpf %}
+                  <div class="campo">
+                    <span>CPF</span>
+                    <strong>{{ responsavel.cpf }}</strong>
+                  </div>
+                {% endif %}
+
+                {% if responsavel.telefone %}
+                  <div class="campo">
+                    <span>Telefone</span>
+                    <strong>{{ responsavel.telefone }}</strong>
+                  </div>
+                {% endif %}
+
+                {% if responsavel.email %}
+                  <div class="campo campo-completo">
+                    <span>E-mail</span>
+                    <strong>{{ responsavel.email }}</strong>
+                  </div>
+                {% endif %}
+
+              </div>
+            </div>
+
+          {% endfor %}
+
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- DADOS ESCOLARES -->
+    <section class="documento-secao">
+      <h3>
+        <i class="bi bi-mortarboard"></i>
+        Dados Escolares
+      </h3>
+
+      <div class="dados-grid tres-colunas">
+
+        <div class="campo">
+          <span>Turma</span>
+          <strong>
+            {% if matricula.turma %}
+              {{ matricula.turma.nome }}
+            {% else %}
+              Sem turma definida
+            {% endif %}
+          </strong>
+        </div>
+
+        {% if matricula.turma.turno %}
+          <div class="campo">
+            <span>Turno</span>
+            <strong>{{ matricula.turma.turno }}</strong>
+          </div>
+        {% endif %}
+
+        {% if matricula.turma.sala %}
+          <div class="campo">
+            <span>Sala</span>
+            <strong>{{ matricula.turma.sala }}</strong>
+          </div>
+        {% endif %}
+
+      </div>
+    </section>
+
+    <!-- DECLARAÇÃO -->
+    <div class="texto-declaracao">
+      <p>
+        Declaramos, para os devidos fins, que o(a) aluno(a)
+        <strong>{{ matricula.aluno.nome }}</strong>,
+        encontra-se regularmente matriculado(a) nesta instituição
+        de ensino para o ano letivo de
+        <strong>{{ matricula.ano_letivo.ano }}</strong>,
+        conforme os registros acadêmicos da escola.
+      </p>
+    </div>
+
+    <!-- OBSERVAÇÃO -->
+    {% if matricula.observacao %}
+      <section class="documento-secao">
+        <h3>
+          <i class="bi bi-chat-left-text"></i>
+          Observação
+        </h3>
+
+        <div class="campo-observacao">
+          {{ matricula.observacao|linebreaksbr }}
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- DATA -->
+    <div class="documento-data">
+      {% if escola.cidade %}
+        {{ escola.cidade }},
+      {% endif %}
+      {{ matricula.data_matricula|date:'d' }}
+      de {{ matricula.data_matricula|date:'F' }}
+      de {{ matricula.data_matricula|date:'Y' }}.
+    </div>
+
+    <!-- ASSINATURA -->
+    <div class="documento-assinatura">
+      <div class="assinatura-linha"></div>
+      <strong>Direção da Escola</strong>
+      <span>Responsável pela emissão</span>
+    </div>
+
+    <!-- RODAPÉ -->
+    <div class="documento-rodape">
+      Documento emitido pelo sistema escolar.
+      <div>
+        Matrícula: {{ matricula.aluno.matricula }}
+        | Ano letivo: {{ matricula.ano_letivo.ano }}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<style>
+
+/* =========================================
+   CONFIGURAÇÃO GERAL
+========================================= */
+
+.documento-matricula,
+.documento-matricula * {
+  box-sizing: border-box;
+}
+
+.documento-matricula {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 35px 42px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 3px 15px rgba(0,0,0,.06);
+  color: #212529;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   CABEÇALHO
+========================================= */
+
+.documento-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 90px;
+}
+
+.documento-logo {
+  width: 95px;
+  min-width: 95px;
+  text-align: center;
+  padding-right: 15px;
+  border-right: 1px solid #dee2e6;
+}
+
+.documento-logo img {
+  max-width: 80px;
+  max-height: 75px;
+  object-fit: contain;
+}
+
+.documento-escola {
+  flex: 1;
+  min-width: 0;
+}
+
+.documento-escola h1 {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 6px;
+  color: #212529;
+  text-transform: uppercase;
+}
+
+.documento-escola div {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #555;
+  overflow-wrap: anywhere;
+}
+
+.documento-ano {
+  min-width: 95px;
+  padding: 10px;
+  text-align: center;
+  border: 1px solid #dee2e6;
+  border-radius: 7px;
+  background: #f8f9fa;
+}
+
+.documento-ano span,
+.documento-ano strong {
+  display: block;
+}
+
+.documento-ano span {
+  font-size: 10px;
+  color: #6c757d;
+}
+
+.documento-ano strong {
+  font-size: 20px;
+  color: #212529;
+}
+
+/* =========================================
+   TÍTULO
+========================================= */
+
+.documento-linha {
+  border-top: 2px solid #1e88e5;
+  margin: 22px 0;
+}
+
+.documento-titulo {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.documento-titulo h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  color: #212529;
+}
+
+.documento-titulo p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #6c757d;
+}
+
+/* =========================================
+   SEÇÕES
+========================================= */
+
+.documento-secao {
+  margin-bottom: 22px;
+}
+
+.documento-secao h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border: 1px solid #dce7f2;
+  border-radius: 6px;
+  background: #f1f6fb;
+  color: #1e5f91;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.documento-secao h3 i {
+  color: #1e88e5;
+}
+
+/* =========================================
+   CAMPOS
+========================================= */
+
+.dados-grid {
+  display: grid;
+  gap: 14px 20px;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+}
+
+.quatro-colunas {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.duas-colunas {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tres-colunas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.campo {
+  min-width: 0;
+}
+
+.campo-completo {
+  grid-column: 1 / -1;
+}
+
+.campo span {
+  display: block;
+  margin-bottom: 5px;
+  color: #6c757d;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+}
+
+.campo strong {
+  display: block;
+  color: #212529;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.nome-aluno {
+  font-size: 18px !important;
+  text-transform: uppercase;
+}
+
+/* =========================================
+   RESPONSÁVEIS
+========================================= */
+
+.responsaveis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.responsavel-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.responsavel-titulo {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #1e5f91;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.responsavel-card .dados-grid {
+  padding: 0;
+  border: none;
+  gap: 10px 14px;
+}
+
+/* =========================================
+   DECLARAÇÃO
+========================================= */
+
+.texto-declaracao {
+  margin: 28px 0;
+  padding: 18px 20px;
+  background: #f8f9fa;
+  border-left: 4px solid #1e88e5;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.8;
+  text-align: justify;
+}
+
+.texto-declaracao p {
+  margin: 0;
+}
+
+/* =========================================
+   OBSERVAÇÃO
+========================================= */
+
+.campo-observacao {
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   DATA E ASSINATURA
+========================================= */
+
+.documento-data {
+  margin-top: 25px;
+  text-align: right;
+  font-size: 12px;
+}
+
+.documento-assinatura {
+  width: 280px;
+  margin: 45px auto 0;
+  text-align: center;
+}
+
+.assinatura-linha {
+  border-top: 1px solid #333;
+  margin-bottom: 8px;
+}
+
+.documento-assinatura strong,
+.documento-assinatura span {
+  display: block;
+}
+
+.documento-assinatura strong {
+  font-size: 13px;
+}
+
+.documento-assinatura span {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #6c757d;
+}
+
+/* =========================================
+   RODAPÉ
+========================================= */
+
+.documento-rodape {
+  margin-top: 35px;
+  padding-top: 12px;
+  border-top: 1px solid #dee2e6;
+  text-align: center;
+  color: #6c757d;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+/* =========================================
+   IMPRESSÃO A4
+========================================= */
+
+@media print {
+
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .pagina-matricula {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .documento-matricula {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .documento-cabecalho {
+    gap: 14px;
+    min-height: 65px;
+  }
+
+  .documento-logo {
+    width: 75px;
+    min-width: 75px;
+    padding-right: 10px;
+  }
+
+  .documento-logo img {
+    max-width: 65px;
+    max-height: 60px;
+  }
+
+  .documento-escola h1 {
+    font-size: 17px;
+  }
+
+  .documento-escola div {
+    font-size: 9px;
+  }
+
+  .documento-ano {
+    background: #f8f9fa !important;
+  }
+
+  .documento-linha {
+    margin: 14px 0 18px;
+  }
+
+  .documento-titulo {
+    margin-bottom: 18px;
+  }
+
+  .documento-titulo h2 {
+    font-size: 21px;
+  }
+
+  .documento-secao {
+    margin-bottom: 13px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .documento-secao h3 {
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    background: #f1f6fb !important;
+    font-size: 12px;
+  }
+
+  .dados-grid {
+    gap: 9px 14px;
+    padding: 10px;
+  }
+
+  .campo span {
+    font-size: 9px;
+    margin-bottom: 3px;
+  }
+
+  .campo strong {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .nome-aluno {
+    font-size: 15px !important;
+  }
+
+  .responsaveis-grid {
+    gap: 9px;
+  }
+
+  .responsavel-card {
+    padding: 10px;
+  }
+
+  .responsavel-titulo {
+    font-size: 11px;
+    margin-bottom: 8px;
+  }
+
+  .texto-declaracao {
+    margin: 17px 0;
+    padding: 12px 15px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    background: #f8f9fa !important;
+  }
+
+  .campo-observacao {
+    padding: 9px;
+    font-size: 10.5px;
+  }
+
+  .documento-data {
+    margin-top: 17px;
+    font-size: 11px;
+  }
+
+  .documento-assinatura {
+    margin-top: 30px;
+    width: 250px;
+  }
+
+  .documento-assinatura strong {
+    font-size: 11px;
+  }
+
+  .documento-assinatura span {
+    font-size: 10px;
+  }
+
+  .documento-rodape {
+    margin-top: 22px;
+    padding-top: 7px;
+    font-size: 9px;
+  }
+
+  .responsavel-card,
+  .texto-declaracao,
+  .documento-assinatura {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+}
+
+/* =========================================
+   RESPONSIVIDADE
+========================================= */
+
+@media screen and (max-width: 768px) {
+
+  .documento-matricula {
+    padding: 22px 16px;
+  }
+
+  .documento-cabecalho {
+    flex-wrap: wrap;
+  }
+
+  .documento-logo {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .documento-ano {
+    width: 100%;
+  }
+
+  .quatro-colunas,
+  .duas-colunas,
+  .tres-colunas,
+  .responsaveis-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .campo-completo {
+    grid-column: 1;
+  }
+
+  .documento-data {
+    text-align: left;
+  }
+
+}
+
+</style>
+
 {% endblock %}
